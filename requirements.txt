@@ -1,0 +1,32 @@
+# PyTorch with CUDA 12.2 support
+torch==2.2.2
+torchaudio==2.2.2
+torchvision==0.17.2
+
+# Transformers for LLM
+transformers==4.40.0
+accelerate==0.30.0
+peft==0.10.0
+bitsandbytes==0.43.1
+
+# Dataset handling
+datasets==2.19.0
+
+# LoRA and quantization
+trl==0.8.6
+
+# Data generation
+faker==25.0.0
+openai==1.23.6
+requests==2.31.0
+tqdm==4.66.2
+pandas==2.2.2
+numpy==1.26.4
+
+# Configuration
+pyyaml==6.0.1
+python-dotenv==1.0.1
+
+# Optional: For better performance
+flash-attention==2.5.8
+xformers==0.0.25
