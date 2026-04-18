@@ -75,7 +75,6 @@ class LLMTrainer:
             quantization_config=bnb_config,
             device_map="auto",
             trust_remote_code=True,
-            use_auth_token=False,
         )
         
         self.model.config.use_cache = False
@@ -85,7 +84,6 @@ class LLMTrainer:
         self.tokenizer = AutoTokenizer.from_pretrained(
             model_name,
             trust_remote_code=True,
-            use_auth_token=False,
         )
         
         self.tokenizer.pad_token = self.tokenizer.eos_token
