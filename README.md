@@ -26,7 +26,7 @@
 **推荐配置 (AutoDL)**:
 - GPU: RTX 4090 / A10 / A100
 - 显存: 24GB+ (推荐)
-- 镜像: PyTorch 2.x + CUDA 12.2
+- 镜像: PyTorch 2.x + CUDA 12.8
 
 ---
 
@@ -34,8 +34,8 @@
 
 ### 必需环境
 - Python 3.8+
-- PyTorch 2.0+
-- CUDA 11.8+ (推荐 12.2)
+- PyTorch 2.8+
+- CUDA 12.4+ (推荐 12.8.1)
 - cuDNN
 
 ### 依赖库
@@ -506,7 +506,7 @@ model:
 
 1. 创建实例
    - 选择GPU: RTX 4090 / A10 / A100
-   - 选择镜像: PyTorch 2.x + CUDA 12.2
+   - 选择镜像: PyTorch 2.8+ + CUDA 12.8
 
 2. 上传代码
 ```bash

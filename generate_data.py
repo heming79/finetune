@@ -204,13 +204,13 @@ class DataGenerator:
                 "学习新技能让我感到非常充实和快乐。"
             ]
             text = random.choice(sentiment_texts)
-            instruction = template.format(text=text)
+            instruction = template.replace("{text}", text).replace("{review}", text).replace("{sentence}", text)
             input_text = text
             output = self._generate_sentiment_response(text)
         
         elif topic == "文本摘要":
             article = self.fake.text(max_nb_chars=500)
-            instruction = template.format(article=article).replace("{content}", article[:100]).replace("{paragraph}", article[:200])
+            instruction = template.replace("{article}", article).replace("{content}", article).replace("{paragraph}", article)
             input_text = article
             output = f"本文主要讨论了{article[:50]}...等相关内容。核心观点是..."
         
@@ -223,7 +223,7 @@ class DataGenerator:
                 "从北京到上海需要多长时间？"
             ]
             question = random.choice(questions)
-            instruction = template.format(question=question).replace("{request}", question).replace("{query}", question)
+            instruction = template.replace("{question}", question).replace("{request}", question).replace("{query}", question)
             input_text = question
             output = self._generate_classification_response(question)
         

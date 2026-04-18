@@ -15,7 +15,7 @@ echo -e "${GREEN}"
 echo "╔═══════════════════════════════════════════════════════════╗"
 echo "║      大语言模型 LoRA 微调工具 - 一键部署                    ║"
 echo "║                                                             ║"
-echo "║  支持 CUDA 12.2 环境                                        ║"
+echo "║  支持 CUDA 12.8 环境 (PyTorch 2.8+)                        ║"
 echo "║  支持 Qwen2-1.5B, Llama-3, Mistral 等小参数量模型          ║"
 echo "╚═══════════════════════════════════════════════════════════╝"
 echo -e "${NC}"
@@ -75,8 +75,9 @@ install_dependencies() {
     echo "安装基础依赖..."
     pip3 install pyyaml tqdm faker pandas numpy
     
-    echo "安装 PyTorch (CUDA 12.2)..."
-    pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+    echo "安装 PyTorch (CUDA 12.8 兼容版本)..."
+    echo "注意: PyTorch 2.8+ 使用 cu124 索引，兼容 CUDA 12.8"
+    pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
     
     echo "安装 Transformers 相关库..."
     pip3 install transformers accelerate peft datasets trl
