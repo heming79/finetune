@@ -150,14 +150,15 @@ class LLMTrainer:
         format_type = self.data_config.get("format", {}).get("type", "alpaca")
         outputs = []
         
-        for i in range(len(examples["instruction"] if "instruction" in examples else []):
-            if format_type == "alpaca":
-                instruction = examples["instruction"][i] if "instruction" in examples else ""
-                input_text = examples["input"][i] if "input" in examples else ""
-                output = examples["output"][i] if "output" in examples else ""
-                
-                if input_text:
-                    prompt = f"""Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
+        if format_type == "alpaca":
+            if "instruction" in examples:
+                for i in range(len(examples["instruction"])):
+                    instruction = examples["instruction"][i] if "instruction" in examples else ""
+                    input_text = examples["input"][i] if "input" in examples else ""
+                    output = examples["output"][i] if "output" in examples else ""
+                    
+                    if input_text:
+                        prompt = f"""Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
 
 ### Instruction:
 {instruction}
@@ -167,26 +168,28 @@ class LLMTrainer:
 
 ### Response:
 {output}"""
-                else:
-                    prompt = f"""Below is an instruction that describes a task. Write a response that appropriately completes the request.
+                    else:
+                        prompt = f"""Below is an instruction that describes a task. Write a response that appropriately completes the request.
 
 ### Instruction:
 {instruction}
 
 ### Response:
 {output}"""
-                
-                outputs.append(prompt)
-            
-            elif format_type == "sharegpt":
-                conversations = examples["conversations"][i]
-                prompt = ""
-                for turn in conversations:
-                    if turn["from"] == "human":
-                        prompt += f"<s>[INST] {turn['value']} [/INST] "
-                    elif turn["from"] == "gpt":
-                        prompt += f"{turn['value']}</s>"
-                outputs.append(prompt)
+                    
+                    outputs.append(prompt)
+        
+        elif format_type == "sharegpt":
+            if "conversations" in examples:
+                for i in range(len(examples["conversations"])):
+                    conversations = examples["conversations"][i]
+                    prompt = ""
+                    for turn in conversations:
+                        if turn["from"] == "human":
+                            prompt += f"<s>[INST] {turn['value']} [/INST] "
+                        elif turn["from"] == "gpt":
+                            prompt += f"{turn['value']}</s>"
+                    outputs.append(prompt)
         
         return outputs
     
