@@ -1,0 +1,117 @@
+# 模型配置
+model:
+  model_name_or_path: "qwen/Qwen2-1.5B-Instruct"  # 推荐的小参数量模型
+  # 其他可选模型:
+  # model_name_or_path: "meta-llama/Llama-3-8B-Instruct"
+  # model_name_or_path: "mistralai/Mistral-7B-Instruct-v0.2"
+  # model_name_or_path: "google/gemma-2b-it"
+  # model_name_or_path: "THUDM/chatglm3-6b"
+  
+  # 量化配置 (4-bit量化可显著减少显存占用)
+  load_in_4bit: true
+  load_in_8bit: false
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_compute_dtype: "bfloat16"
+
+# LoRA配置
+lora:
+  r: 16  # LoRA秩
+  lora_alpha: 32  # LoRA缩放因子
+  lora_dropout: 0.05  # Dropout概率
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  target_modules:
+    - "q_proj"
+    - "v_proj"
+    - "k_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+
+# 训练配置
+training:
+  output_dir: "./outputs"
+  num_train_epochs: 3
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 2e-4
+  weight_decay: 0.01
+  logging_steps: 10
+  save_steps: 100
+  save_total_limit: 3
+  fp16: true
+  max_grad_norm: 0.3
+  warmup_ratio: 0.03
+  lr_scheduler_type: "cosine"
+  optim: "paged_adamw_32bit"
+  group_by_length: true
+  report_to: "none"
+  
+  # 最大序列长度 (根据GPU显存调整)
+  max_seq_length: 2048
+
+# 数据配置
+data:
+  train_file: "./data/train.jsonl"
+  val_file: "./data/val.jsonl"
+  test_size: 0.1  # 验证集比例
+  
+  # 数据格式配置
+  format:
+    # Alpaca格式: instruction, input, output
+    # ShareGPT格式: conversations (多轮对话)
+    type: "alpaca"  # 可选: "alpaca", "sharegpt", "custom"
+    
+    # Alpaca格式模板
+    alpaca_template: |
+      Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
+      
+      ### Instruction:
+      {instruction}
+      
+      ### Input:
+      {input}
+      
+      ### Response:
+      {output}
+    
+    # ShareGPT格式模板
+    sharegpt_template: |
+      <s>[INST] {user_message} [/INST] {assistant_message}</s>
+
+# 数据生成配置
+data_generation:
+  output_dir: "./data"
+  total_samples: 50000
+  val_split: 0.1
+  
+  # 生成策略
+  strategies:
+    - name: "synthetic"
+      weight: 0.6  # 60% 合成数据
+    - name: "instruction_following"
+      weight: 0.2  # 20% 指令跟随数据
+    - name: "dialogue"
+      weight: 0.2  # 20% 对话数据
+  
+  # 主题配置
+  topics:
+    - "技术问答"
+    - "日常对话"
+    - "知识科普"
+    - "创意写作"
+    - "翻译任务"
+    - "数学推理"
+    - "代码生成"
+    - "情感分析"
+    - "文本摘要"
+    - "问题分类"
+
+# 推理配置
+inference:
+  max_new_tokens: 512
+  temperature: 0.7
+  top_p: 0.9
+  repetition_penalty: 1.1
