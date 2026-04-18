@@ -107,11 +107,10 @@ class DataGenerator:
         if topic == "技术问答":
             tech = random.choice(template_info.get("tech", ["Python"]))
             feature = random.choice(template_info.get("feature", ["文件读写"]))
-            instruction = template.format(tech=tech, feature=feature)
-            concept = random.choice(template_info.get("concept", ["操作系统"])) if "concept" in template_info else "技术概念"
-            tool = random.choice(template_info.get("tool", ["Git"])) if "tool" in template_info else "开发工具"
-            instruction = instruction.replace("{concept}", concept).replace("{tool}", tool)
+            concept = random.choice(template_info.get("concept", ["操作系统"]))
+            tool = random.choice(template_info.get("tool", ["Git"]))
             
+            instruction = template.replace("{tech}", tech).replace("{feature}", feature).replace("{concept}", concept).replace("{tool}", tool)
             input_text = f"请详细解释{tech}相关的{feature}实现方法"
             output = self._generate_technical_response(topic, tech, feature)
         
@@ -119,8 +118,8 @@ class DataGenerator:
             topic_val = random.choice(template_info.get("topic", ["今天的天气"]))
             category = random.choice(template_info.get("category", ["书籍"]))
             problem = random.choice(template_info.get("problem", ["工作压力"]))
-            instruction = template.format(topic=topic_val).replace("{category}", category).replace("{problem}", problem)
             
+            instruction = template.replace("{topic}", topic_val).replace("{category}", category).replace("{problem}", problem)
             input_text = ""
             output = self._generate_conversation_response(instruction)
         
@@ -128,8 +127,8 @@ class DataGenerator:
             subject = random.choice(template_info.get("subject", ["人工智能"]))
             phenomenon = random.choice(template_info.get("phenomenon", ["气候变化"]))
             theory = random.choice(template_info.get("theory", ["相对论"]))
-            instruction = template.format(subject=subject).replace("{phenomenon}", phenomenon).replace("{theory}", theory)
             
+            instruction = template.replace("{subject}", subject).replace("{phenomenon}", phenomenon).replace("{theory}", theory)
             input_text = ""
             output = self._generate_knowledge_response(instruction)
         
@@ -137,61 +136,61 @@ class DataGenerator:
             theme = random.choice(template_info.get("theme", ["未来城市"]))
             character = random.choice(template_info.get("character", ["勇敢的探险家"]))
             scene = random.choice(template_info.get("scene", ["宁静的清晨"]))
-            instruction = template.format(theme=theme).replace("{character}", character).replace("{scene}", scene)
             
+            instruction = template.replace("{theme}", theme).replace("{character}", character).replace("{scene}", scene)
             input_text = ""
             output = self._generate_creative_response(instruction)
         
         elif topic == "翻译任务":
             if "chinese" in str(template_info):
                 chinese_text = self.fake.text(max_nb_chars=100)
-                instruction = template.format(text=chinese_text)
+                instruction = template.replace("{text}", chinese_text)
                 input_text = chinese_text
                 output = f"This is a translation of: {chinese_text[:50]}..."
             elif "english" in str(template_info):
                 english_text = self.fake_en.text(max_nb_chars=100)
-                instruction = template.format(text=english_text)
+                instruction = template.replace("{text}", english_text)
                 input_text = english_text
                 output = f"这是英文内容的中文翻译：{english_text[:50]}..."
             else:
                 phrase_type = random.choice(template_info.get("phrase", ["成语"]))
-                instruction = template.format(phrase=phrase_type)
+                instruction = template.replace("{phrase}", phrase_type)
                 input_text = ""
                 output = f"{phrase_type}是中文中常见的表达方式，通常用于特定的语境中。"
         
         elif topic == "数学推理":
-            if "operator" in str(template_info):
+            if "operator" in template_info:
                 num1 = random.randint(1, 100)
                 num2 = random.randint(1, 100)
                 operator = random.choice(template_info.get("operator", ["加"]))
-                instruction = template.format(num1=num1, operator=operator, num2=num2)
+                instruction = template.replace("{num1}", str(num1)).replace("{operator}", operator).replace("{num2}", str(num2))
                 input_text = ""
                 output = self._generate_math_response(num1, operator, num2)
-            elif "problem" in str(template_info):
+            elif "problem" in template_info:
                 problem = random.choice(template_info.get("problem", ["数学问题"]))
-                instruction = template.format(problem=problem)
+                instruction = template.replace("{problem}", problem)
                 input_text = ""
                 output = f"这是一个经典的{topic}问题。让我来分析一下：{problem}"
             else:
                 concept = random.choice(template_info.get("concept", ["导数"]))
-                instruction = template.format(concept=concept)
+                instruction = template.replace("{concept}", concept)
                 input_text = ""
                 output = f"{concept}是数学中的重要概念，用于描述函数的变化率。"
         
         elif topic == "代码生成":
-            if "function" in str(template_info):
+            if "function" in template_info:
                 func = random.choice(template_info.get("function", ["冒泡排序"]))
-                instruction = template.format(function=func)
+                instruction = template.replace("{function}", func)
                 input_text = ""
                 output = self._generate_code_response(func, "function")
-            elif "class_name" in str(template_info):
+            elif "class_name" in template_info:
                 class_name = random.choice(template_info.get("class_name", ["栈"]))
-                instruction = template.format(class_name=class_name)
+                instruction = template.replace("{class_name}", class_name)
                 input_text = ""
                 output = self._generate_code_response(class_name, "class")
             else:
                 problem = random.choice(template_info.get("problem", ["两数之和"]))
-                instruction = template.format(problem=problem)
+                instruction = template.replace("{problem}", problem)
                 input_text = ""
                 output = self._generate_code_response(problem, "problem")
         
@@ -243,7 +242,7 @@ class DataGenerator:
     def _generate_technical_response(self, topic: str, tech: str, feature: str) -> str:
         responses = {
             "文件读写": "在{tech}中，文件读写是基本操作。你可以使用内置的文件操作函数。例如，要读取文件：\n```python\nwith open('file.txt', 'r', encoding='utf-8') as f:\n    content = f.read()\n```\n要写入文件：\n```python\nwith open('file.txt', 'w', encoding='utf-8') as f:\n    f.write('Hello, World!')\n```",
-            "网络请求": "在{tech}中进行网络请求，可以使用相应的HTTP库。例如，使用requests库：\n```python\nimport requests\nresponse = requests.get('https://api.example.com/data')\ndata = response.json()\n```\nPOST请求示例：\n```python\nresponse = requests.post('https://api.example.com/submit', json={'key': 'value'})\n```",
+            "网络请求": "在{tech}中进行网络请求，可以使用相应的HTTP库。例如，使用requests库：\n```python\nimport requests\nresponse = requests.get('https://api.example.com/data')\ndata = response.json()\n```\nPOST请求示例：\n```python\nresponse = requests.post('https://api.example.com/submit', json={{'key': 'value'}})\n```",
             "多线程": "在{tech}中实现多线程可以使用threading模块。基本用法：\n```python\nimport threading\n\ndef worker():\n    print('Worker thread running')\n\nthreads = []\nfor i in range(5):\n    t = threading.Thread(target=worker)\n    threads.append(t)\n    t.start()\n\nfor t in threads:\n    t.join()\n```",
             "数据加密": "在{tech}中实现数据加密，可以使用cryptography库。例如，AES加密：\n```python\nfrom cryptography.fernet import Fernet\n\nkey = Fernet.generate_key()\ncipher = Fernet(key)\n\nencrypted = cipher.encrypt(b'Secret message')\ndecrypted = cipher.decrypt(encrypted)\n```",
         }
