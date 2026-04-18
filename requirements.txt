@@ -1,0 +1,35 @@
+# PyTorch with CUDA 12.8 support (PyTorch 2.8.0)
+# 官方安装命令: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+# 注意: PyTorch 2.8+ 使用 cu124 索引，兼容 CUDA 12.8
+
+# 核心依赖 - 不锁定版本，让系统选择合适版本
+torch>=2.8.0
+torchaudio>=2.8.0
+torchvision>=0.23.0
+
+# Transformers for LLM
+transformers>=4.45.0
+accelerate>=0.33.0
+peft>=0.12.0
+bitsandbytes>=0.44.0
+
+# Dataset handling
+datasets>=3.0.0
+
+# LoRA and quantization
+trl>=0.11.0
+
+# Data generation
+faker>=30.0.0
+requests>=2.32.0
+tqdm>=4.66.0
+pandas>=2.2.0
+numpy>=2.0.0
+
+# Configuration
+pyyaml>=6.0.0
+python-dotenv>=1.0.0
+
+# Optional: For better performance
+# flash-attention>=2.7.0  # 需要CUDA环境编译，可选安装
+# xformers>=0.0.28        # 可选，用于注意力优化
