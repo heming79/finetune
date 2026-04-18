@@ -242,12 +242,12 @@ class DataGenerator:
     
     def _generate_technical_response(self, topic: str, tech: str, feature: str) -> str:
         responses = {
-            "文件读写": f"在{tech}中，文件读写是基本操作。你可以使用内置的文件操作函数。例如，要读取文件：\n```python\nwith open('file.txt', 'r', encoding='utf-8') as f:\n    content = f.read()\n```\n要写入文件：\n```python\nwith open('file.txt', 'w', encoding='utf-8') as f:\n    f.write('Hello, World!')\n```",
-            "网络请求": f"在{tech}中进行网络请求，可以使用相应的HTTP库。例如，使用requests库：\n```python\nimport requests\nresponse = requests.get('https://api.example.com/data')\ndata = response.json()\n```\nPOST请求示例：\n```python\nresponse = requests.post('https://api.example.com/submit', json={'key': 'value'})\n```",
-            "多线程": f"在{tech}中实现多线程可以使用threading模块。基本用法：\n```python\nimport threading\n\ndef worker():\n    print('Worker thread running')\n\nthreads = []\nfor i in range(5):\n    t = threading.Thread(target=worker)\n    threads.append(t)\n    t.start()\n\nfor t in threads:\n    t.join()\n```",
-            "数据加密": f"在{tech}中实现数据加密，可以使用cryptography库。例如，AES加密：\n```python\nfrom cryptography.fernet import Fernet\n\nkey = Fernet.generate_key()\ncipher = Fernet(key)\n\nencrypted = cipher.encrypt(b'Secret message')\ndecrypted = cipher.decrypt(encrypted)\n```",
+            "文件读写": "在{tech}中，文件读写是基本操作。你可以使用内置的文件操作函数。例如，要读取文件：\n```python\nwith open('file.txt', 'r', encoding='utf-8') as f:\n    content = f.read()\n```\n要写入文件：\n```python\nwith open('file.txt', 'w', encoding='utf-8') as f:\n    f.write('Hello, World!')\n```",
+            "网络请求": "在{tech}中进行网络请求，可以使用相应的HTTP库。例如，使用requests库：\n```python\nimport requests\nresponse = requests.get('https://api.example.com/data')\ndata = response.json()\n```\nPOST请求示例：\n```python\nresponse = requests.post('https://api.example.com/submit', json={'key': 'value'})\n```",
+            "多线程": "在{tech}中实现多线程可以使用threading模块。基本用法：\n```python\nimport threading\n\ndef worker():\n    print('Worker thread running')\n\nthreads = []\nfor i in range(5):\n    t = threading.Thread(target=worker)\n    threads.append(t)\n    t.start()\n\nfor t in threads:\n    t.join()\n```",
+            "数据加密": "在{tech}中实现数据加密，可以使用cryptography库。例如，AES加密：\n```python\nfrom cryptography.fernet import Fernet\n\nkey = Fernet.generate_key()\ncipher = Fernet(key)\n\nencrypted = cipher.encrypt(b'Secret message')\ndecrypted = cipher.decrypt(encrypted)\n```",
         }
-        return responses.get(feature, f"这是关于{tech}中{feature}的详细解释。首先，了解基本概念是很重要的...")
+        return responses.get(feature, "这是关于{tech}中{feature}的详细解释。首先，了解基本概念是很重要的...").format(tech=tech, feature=feature)
     
     def _generate_conversation_response(self, instruction: str) -> str:
         if "天气" in instruction:
