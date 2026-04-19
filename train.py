@@ -66,7 +66,7 @@ class LLMTrainer:
             load_in_8bit=self.model_config.get("load_in_8bit", False),
             bnb_4bit_use_double_quant=self.model_config.get("bnb_4bit_use_double_quant", True),
             bnb_4bit_quant_type=self.model_config.get("bnb_4bit_quant_type", "nf4"),
-            bnb_4bit_compute_dtype=getattr(torch, self.model_config.get("bnb_4bit_compute_dtype", "bfloat16")),
+            bnb_4bit_compute_dtype=getattr(torch, self.model_config.get("bnb_4bit_compute_dtype", "float16")),
         )
         
         print("加载模型...")
@@ -115,10 +115,7 @@ class LLMTrainer:
         print(f"  - Dropout: {self.peft_config.lora_dropout}")
         print(f"  - 目标模块: {self.peft_config.target_modules}")
         
-        self.model = get_peft_model(self.model, self.peft_config)
-        
-        print("\nLoRA配置完成！")
-        self.model.print_trainable_parameters()
+        print("\nLoRA配置完成！（SFTTrainer将自动应用LoRA）")
     
     def load_and_prepare_dataset(self):
         print("\n" + "=" * 60)
@@ -146,14 +143,60 @@ class LLMTrainer:
     
     def formatting_prompts_func(self, examples):
         format_type = self.data_config.get("format", {}).get("type", "alpaca")
+        
+        if isinstance(examples.get("instruction"), list):
+            return self._format_batch(examples, format_type)
+        else:
+            return self._format_single(examples, format_type)
+    
+    def _format_single(self, example, format_type):
+        if format_type == "alpaca":
+            instruction = example.get("instruction", "")
+            input_text = example.get("input", "")
+            output = example.get("output", "")
+            
+            if input_text:
+                prompt = f"""Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
+
+### Instruction:
+{instruction}
+
+### Input:
+{input_text}
+
+### Response:
+{output}"""
+            else:
+                prompt = f"""Below is an instruction that describes a task. Write a response that appropriately completes the request.
+
+### Instruction:
+{instruction}
+
+### Response:
+{output}"""
+            return prompt
+        
+        elif format_type == "sharegpt":
+            conversations = example.get("conversations", [])
+            prompt = ""
+            for turn in conversations:
+                if turn.get("from") == "human":
+                    prompt += f"<s>[INST] {turn.get('value', '')} [/INST] "
+                elif turn.get("from") == "gpt":
+                    prompt += f"{turn.get('value', '')}</s>"
+            return prompt
+        
+        return ""
+    
+    def _format_batch(self, examples, format_type):
         outputs = []
         
         if format_type == "alpaca":
             if "instruction" in examples:
                 for i in range(len(examples["instruction"])):
-                    instruction = examples["instruction"][i] if "instruction" in examples else ""
-                    input_text = examples["input"][i] if "input" in examples else ""
-                    output = examples["output"][i] if "output" in examples else ""
+                    instruction = examples["instruction"][i]
+                    input_text = examples["input"][i] if "input" in examples and i < len(examples["input"]) else ""
+                    output = examples["output"][i] if "output" in examples and i < len(examples["output"]) else ""
                     
                     if input_text:
                         prompt = f"""Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
@@ -183,10 +226,10 @@ class LLMTrainer:
                     conversations = examples["conversations"][i]
                     prompt = ""
                     for turn in conversations:
-                        if turn["from"] == "human":
-                            prompt += f"<s>[INST] {turn['value']} [/INST] "
-                        elif turn["from"] == "gpt":
-                            prompt += f"{turn['value']}</s>"
+                        if turn.get("from") == "human":
+                            prompt += f"<s>[INST] {turn.get('value', '')} [/INST] "
+                        elif turn.get("from") == "gpt":
+                            prompt += f"{turn.get('value', '')}</s>"
                     outputs.append(prompt)
         
         return outputs
@@ -198,28 +241,17 @@ class LLMTrainer:
         
         output_dir = self.training_config.get("output_dir", "./outputs")
         
+        learning_rate = float(self.training_config.get("learning_rate", 2e-4))
+        
         training_args = TrainingArguments(
             output_dir=output_dir,
             num_train_epochs=self.training_config.get("num_train_epochs", 3),
             per_device_train_batch_size=self.training_config.get("per_device_train_batch_size", 4),
-            per_device_eval_batch_size=self.training_config.get("per_device_train_batch_size", 4),
             gradient_accumulation_steps=self.training_config.get("gradient_accumulation_steps", 4),
-            learning_rate=self.training_config.get("learning_rate", 2e-4),
-            weight_decay=self.training_config.get("weight_decay", 0.01),
-            logging_steps=self.training_config.get("logging_steps", 10),
-            save_steps=self.training_config.get("save_steps", 100),
-            save_total_limit=self.training_config.get("save_total_limit", 3),
-            fp16=self.training_config.get("fp16", True),
-            max_grad_norm=self.training_config.get("max_grad_norm", 0.3),
-            warmup_ratio=self.training_config.get("warmup_ratio", 0.03),
-            lr_scheduler_type=self.training_config.get("lr_scheduler_type", "cosine"),
-            optim=self.training_config.get("optim", "paged_adamw_32bit"),
-            group_by_length=self.training_config.get("group_by_length", True),
-            report_to=self.training_config.get("report_to", "none"),
-            load_best_model_at_end=False,
-            evaluation_strategy="steps" if "validation" in dataset else "no",
-            eval_steps=100,
-            logging_dir=os.path.join(output_dir, "logs"),
+            learning_rate=learning_rate,
+            logging_steps=10,
+            save_strategy="epoch",
+            report_to="none",
         )
         
         print(f"训练参数:")
@@ -233,17 +265,9 @@ class LLMTrainer:
         self.trainer = SFTTrainer(
             model=self.model,
             train_dataset=dataset["train"],
-            eval_dataset=dataset.get("validation"),
             peft_config=self.peft_config,
-            dataset_text_field="text" if "text" in dataset["train"].column_names else None,
-            formatting_func=self.formatting_prompts_func if "text" not in dataset["train"].column_names else None,
-            max_seq_length=self.training_config.get("max_seq_length", 2048),
-            tokenizer=self.tokenizer,
             args=training_args,
-            packing=False,
-            data_collator=DataCollatorForLanguageModeling(
-                tokenizer=self.tokenizer, mlm=False
-            ),
+            formatting_func=self.formatting_prompts_func,
         )
         
         print("训练器配置完成！")
