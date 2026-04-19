@@ -66,7 +66,7 @@ class LLMTrainer:
             load_in_8bit=self.model_config.get("load_in_8bit", False),
             bnb_4bit_use_double_quant=self.model_config.get("bnb_4bit_use_double_quant", True),
             bnb_4bit_quant_type=self.model_config.get("bnb_4bit_quant_type", "nf4"),
-            bnb_4bit_compute_dtype=getattr(torch, self.model_config.get("bnb_4bit_compute_dtype", "float16")),
+            bnb_4bit_compute_dtype=getattr(torch, self.model_config.get("bnb_4bit_compute_dtype", "bfloat16")),
         )
         
         print("加载模型...")
@@ -79,6 +79,10 @@ class LLMTrainer:
         
         self.model.config.use_cache = False
         self.model.config.pretraining_tp = 1
+        
+        # 显存优化: 启用梯度检查点
+        # 这会大幅减少显存使用，但可能稍微减慢训练速度
+        self.model.gradient_checkpointing_enable()
         
         print("加载分词器...")
         self.tokenizer = AutoTokenizer.from_pretrained(
@@ -242,16 +246,22 @@ class LLMTrainer:
         output_dir = self.training_config.get("output_dir", "./outputs")
         
         learning_rate = float(self.training_config.get("learning_rate", 2e-4))
+        max_seq_length = self.training_config.get("max_seq_length", 1024)
+        optim = self.training_config.get("optim", "paged_adamw_8bit")
         
         training_args = TrainingArguments(
             output_dir=output_dir,
             num_train_epochs=self.training_config.get("num_train_epochs", 3),
-            per_device_train_batch_size=self.training_config.get("per_device_train_batch_size", 4),
-            gradient_accumulation_steps=self.training_config.get("gradient_accumulation_steps", 4),
+            per_device_train_batch_size=self.training_config.get("per_device_train_batch_size", 2),
+            gradient_accumulation_steps=self.training_config.get("gradient_accumulation_steps", 8),
             learning_rate=learning_rate,
-            logging_steps=10,
+            logging_steps=self.training_config.get("logging_steps", 10),
             save_strategy="epoch",
+            bf16=True,
+            optim=optim,
             report_to="none",
+            # 显存优化: 禁用不必要的缓存
+            gradient_checkpointing=True,
         )
         
         print(f"训练参数:")
@@ -260,7 +270,8 @@ class LLMTrainer:
         print(f"  - 批次大小: {training_args.per_device_train_batch_size}")
         print(f"  - 梯度累积: {training_args.gradient_accumulation_steps}")
         print(f"  - 学习率: {training_args.learning_rate}")
-        print(f"  - 最大序列长度: {self.training_config.get('max_seq_length', 2048)}")
+        print(f"  - 优化器: {optim}")
+        print(f"  - 最大序列长度: {max_seq_length}")
         
         self.trainer = SFTTrainer(
             model=self.model,
