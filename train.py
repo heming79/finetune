@@ -252,15 +252,15 @@ class LLMTrainer:
         training_args = TrainingArguments(
             output_dir=output_dir,
             num_train_epochs=self.training_config.get("num_train_epochs", 3),
-            per_device_train_batch_size=self.training_config.get("per_device_train_batch_size", 2),
-            gradient_accumulation_steps=self.training_config.get("gradient_accumulation_steps", 8),
+            per_device_train_batch_size=self.training_config.get("per_device_train_batch_size", 4),
+            gradient_accumulation_steps=self.training_config.get("gradient_accumulation_steps", 4),
             learning_rate=learning_rate,
             logging_steps=self.training_config.get("logging_steps", 10),
             save_strategy="epoch",
             bf16=True,
             optim=optim,
             report_to="none",
-            # 显存优化: 禁用不必要的缓存
+            # 显存优化: 梯度检查点
             gradient_checkpointing=True,
         )
         

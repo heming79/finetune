@@ -1,123 +1,187 @@
 # 模型配置
 model:
-  # 小参数量模型 (1.5B) - 适合快速测试
-  model_name_or_path: "qwen/Qwen2-1.5B-Instruct"
+  # ============================================
+  # Qwen3-14B (推荐) - 32GB 显存最优配置
+  # ============================================
+  model_name_or_path: "qwen/Qwen3-14B-Instruct"
   
-  # 中等模型 (7B) - 平衡效果和速度
-  # model_name_or_path: "qwen/Qwen2-7B-Instruct"
-  
-  # 大模型 (14B) - 效果更好，需要更大显存
+  # 其他可选模型 (仅供参考)
+  # model_name_or_path: "qwen/Qwen3-7B-Instruct"
+  # model_name_or_path: "qwen/Qwen3-32B-Instruct"  # 需要更大显存
   # model_name_or_path: "qwen/Qwen2-14B-Instruct"
   
-  # 其他可选模型:
-  # model_name_or_path: "meta-llama/Llama-3-8B-Instruct"
-  # model_name_or_path: "mistralai/Mistral-7B-Instruct-v0.2"
-  # model_name_or_path: "google/gemma-2b-it"
-  # model_name_or_path: "THUDM/chatglm3-6b"
-  
-  # 量化配置 (4-bit量化可显著减少显存占用)
+  # ============================================
+  # 4-bit 量化配置 (必须，否则显存不足)
+  # ============================================
   load_in_4bit: true
   load_in_8bit: false
+  
+  # 双重量化：进一步减少显存，精度损失极小
   bnb_4bit_use_double_quant: true
+  
+  # 量化类型: "nf4" 比 "fp4" 效果更好
   bnb_4bit_quant_type: "nf4"
-  bnb_4bit_compute_dtype: "bfloat16"  # RTX 5090 支持 BF16，速度更快
+  
+  # 计算数据类型:
+  # - RTX 5090 (Blackwell): 支持 bfloat16，速度更快
+  # - 较老显卡 (如 RTX 3090): 用 float16
+  bnb_4bit_compute_dtype: "bfloat16"
 
-# LoRA配置
+# ============================================
+# LoRA 配置 - 低秩自适应微调
+# ============================================
 lora:
-  r: 16  # LoRA秩 (可减小到 8 以节省显存)
-  lora_alpha: 32  # LoRA缩放因子 (通常是 r 的 2 倍)
-  lora_dropout: 0.05  # Dropout概率
+  # LoRA 秩 (r):
+  # - 越大: 效果越好，参数越多，显存越高
+  # - 推荐: 32 (平衡效果和显存)
+  # - 更省显存: 16 或 8
+  r: 32
+  
+  # LoRA Alpha: 通常是 r 的 2 倍
+  lora_alpha: 64
+  
+  # Dropout: 防止过拟合
+  lora_dropout: 0.05
+  
   bias: "none"
   task_type: "CAUSAL_LM"
+  
+  # ============================================
+  # 目标模块 (Target Modules):
+  # ============================================
+  # 只训练 q_proj 和 v_proj: 最省显存，效果一般
+  # 训练所有线性层: 效果最好，显存稍高 (32GB 完全够用)
   target_modules:
     - "q_proj"
     - "v_proj"
-    # 可注释掉以下模块以节省显存:
-    # - "k_proj"
-    # - "o_proj"
-    # - "gate_proj"
-    # - "up_proj"
-    # - "down_proj"
+    - "k_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
 
-# 训练配置
+# ============================================
+# 训练配置 - 32GB 显存最优
+# ============================================
 training:
-  output_dir: "./outputs"
+  output_dir: "./outputs_qwen3_14b"
   num_train_epochs: 3
   
-  # 显存优化: 减小批次大小
-  per_device_train_batch_size: 2  # 从 4 减小到 2
-  gradient_accumulation_steps: 8   # 增加以保持有效批次大小
+  # ============================================
+  # 批次大小配置:
+  # ============================================
+  # 有效批次大小 = per_device_train_batch_size * gradient_accumulation_steps
+  # 推荐有效批次: 16-32 (太小不稳定，太大显存不够)
   
+  # 每张卡的批次大小:
+  # - 4: 显存约 18-22GB (32GB 够用)
+  # - 2: 显存约 14-16GB (更安全)
+  per_device_train_batch_size: 4
+  
+  # 梯度累积步数: 增加以保持有效批次大小
+  # 4 * 4 = 16 (有效批次)
+  gradient_accumulation_steps: 4
+  
+  # ============================================
+  # 学习率配置:
+  # ============================================
+  # LoRA 推荐学习率: 1e-4 ~ 3e-4
+  # - 数据量大: 用较小值 (1e-4)
+  # - 数据量小: 用较大值 (3e-4)
   learning_rate: 2e-4
+  
+  # 权重衰减: 防止过拟合
   weight_decay: 0.01
+  
+  # 梯度裁剪: 防止梯度爆炸
+  max_grad_norm: 0.3
+  
+  # 学习率预热: 前 3% 的步数用小学习率
+  warmup_ratio: 0.03
+  
+  # 学习率调度器: cosine 效果最好
+  lr_scheduler_type: "cosine"
+  
+  # ============================================
+  # 优化器选择 (影响显存):
+  # ============================================
+  # "paged_adamw_8bit": 最省显存，推荐
+  # "paged_adamw_32bit": 效果略好，显存高
+  # "adamw_torch": 标准，显存最高
+  optim: "paged_adamw_8bit"
+  
+  # ============================================
+  # 序列长度配置:
+  # ============================================
+  # 越大: 能处理更长文本，显存越高
+  # 1024: 显存约 14-16GB (推荐，适合大多数任务)
+  # 2048: 显存约 20-25GB (需要减少批次大小)
+  max_seq_length: 1024
+  
+  # ============================================
+  # 日志和保存配置:
+  # ============================================
   logging_steps: 10
   save_steps: 100
   save_total_limit: 3
+  save_strategy: "epoch"
   
-  # 禁用 fp16 (使用 bf16)
-  # fp16: false
-  
-  max_grad_norm: 0.3
-  warmup_ratio: 0.03
-  lr_scheduler_type: "cosine"
-  
-  # 优化器选择 (影响显存)
-  # "paged_adamw_8bit" - 最省显存
-  # "adamw_torch" - 标准，显存较高
-  optim: "paged_adamw_8bit"
-  
+  # 按长度分组: 提高训练效率，减少显存碎片
   group_by_length: true
-  report_to: "none"
   
-  # 最大序列长度 (越小越省显存)
-  # 可选: 512, 1024, 2048, 4096
-  max_seq_length: 1024  # 从 2048 减小到 1024
+  # 报告目标: 关闭 wandb 等
+  report_to: "none"
 
+# ============================================
 # 数据配置
+# ============================================
 data:
   train_file: "./data/train.jsonl"
   val_file: "./data/val.jsonl"
-  test_size: 0.1  # 验证集比例
+  test_size: 0.1
   
-  # 数据格式配置
+  # 数据格式:
+  # "alpaca": 单轮指令 (instruction, input, output)
+  # "sharegpt": 多轮对话 (conversations)
   format:
-    # Alpaca格式: instruction, input, output
-    # ShareGPT格式: conversations (多轮对话)
-    type: "alpaca"  # 可选: "alpaca", "sharegpt", "custom"
+    type: "alpaca"
     
-    # Alpaca格式模板
+    # Alpaca 格式中文模板
     alpaca_template: |
-      Below is an instruction that describes a task, paired with an input that provides further context. Write a response that appropriately completes the request.
+      以下是描述任务的指令，以及提供进一步上下文的输入。请编写适当的响应来完成请求。
       
-      ### Instruction:
+      ### 指令:
       {instruction}
       
-      ### Input:
+      ### 输入:
       {input}
       
-      ### Response:
+      ### 响应:
       {output}
     
-    # ShareGPT格式模板
+    # ShareGPT 格式模板
     sharegpt_template: |
-      <s>[INST] {user_message} [/INST] {assistant_message}</s>
+      <|im_start|>user
+      {user_message}<|im_end|>
+      <|im_start|>assistant
+      {assistant_message}<|im_end|>
 
+# ============================================
 # 数据生成配置
+# ============================================
 data_generation:
   output_dir: "./data"
   total_samples: 50000
   val_split: 0.1
   
-  # 生成策略
   strategies:
     - name: "synthetic"
-      weight: 0.6  # 60% 合成数据
+      weight: 0.6
     - name: "instruction_following"
-      weight: 0.2  # 20% 指令跟随数据
+      weight: 0.2
     - name: "dialogue"
-      weight: 0.2  # 20% 对话数据
+      weight: 0.2
   
-  # 主题配置
   topics:
     - "技术问答"
     - "日常对话"
@@ -130,9 +194,24 @@ data_generation:
     - "文本摘要"
     - "问题分类"
 
+# ============================================
 # 推理配置
+# ============================================
 inference:
   max_new_tokens: 512
   temperature: 0.7
   top_p: 0.9
   repetition_penalty: 1.1
+
+# ============================================
+# 显存使用预估 (仅供参考)
+# ============================================
+# 配置: Qwen3-14B + 4-bit + LoRA r=32 + batch=4 + seq_len=1024
+# 预估显存: ~18-22 GB (32GB 完全够用)
+# 
+# 如果显存溢出，可以按以下顺序调整:
+# 1. 减小 per_device_train_batch_size: 4 -> 2
+# 2. 减小 max_seq_length: 1024 -> 512
+# 3. 减少 target_modules (注释掉 k_proj, o_proj 等)
+# 4. 减小 r: 32 -> 16
+# ============================================
